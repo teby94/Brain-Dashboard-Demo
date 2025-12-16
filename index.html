@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Architecture Analysis System v3.2.1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0e17;
+            color: #e0e6ed;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 12px;
+            overflow: hidden;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            grid-template-rows: 48px 1fr;
+            height: 100vh;
+            gap: 1px;
+            background: #1a2234;
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            background: linear-gradient(180deg, #141c2b 0%, #0f1520 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid #2a3a52;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .logo-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+        
+        .logo-version {
+            font-size: 10px;
+            color: #64748b;
+            margin-left: 8px;
+        }
+        
+        .header-center {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        
+        .subject-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #1a2234;
+            padding: 6px 16px;
+            border-radius: 6px;
+            border: 1px solid #2a3a52;
+        }
+        
+        .subject-id {
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        
+        .subject-meta {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+        
+        .scan-info {
+            font-size: 11px;
+            color: #64748b;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .left-panel {
+            background: #0f1520;
+            padding: 16px;
+            overflow-y: auto;
+            border-right: 1px solid #1a2234;
+        }
+        
+        .panel-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-header {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-header::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #1a2234;
+        }
+        
+        .metric-card {
+            background: #141c2b;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            border: 1px solid #1a2234;
+        }
+        
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .metric-label {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        
+        .metric-value {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .metric-value.danger { color: #ef4444; }
+        .metric-value.warning { color: #f59e0b; }
+        .metric-value.normal { color: #22c55e; }
+        
+        .metric-bar {
+            height: 6px;
+            background: #1a2234;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .metric-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        
+        .metric-bar-fill.danger { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        .metric-bar-fill.warning { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        .metric-bar-fill.normal { background: linear-gradient(90deg, #22c55e, #16a34a); }
+        
+        .metric-range {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 9px;
+            color: #475569;
+        }
+        
+        .metric-comparison {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #1a2234;
+        }
+        
+        .comparison-normal {
+            color: #64748b;
+        }
+        
+        .comparison-diff {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        
+        .comparison-diff-warning {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+        
+        .main-panel {
+            background: #0a0e17;
+            display: grid;
+            grid-template-rows: 1fr 200px;
+            gap: 1px;
+        }
+        
+        .brain-view {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #0f1520 0%, #0a0e17 100%);
+            overflow: hidden;
+        }
+        
+        .brain-container {
+            position: relative;
+            width: 500px;
+            height: 420px;
+        }
+        
+        .brain-svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .region-label {
+            position: absolute;
+            font-size: 10px;
+            padding: 4px 8px;
+            background: rgba(10, 14, 23, 0.9);
+            border: 1px solid #2a3a52;
+            border-radius: 4px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        
+        .region-label.abnormal {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        .region-label .label-name {
+            color: #e0e6ed;
+            font-weight: 500;
+        }
+        
+        .region-label .label-value {
+            color: #ef4444;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+        
+        .region-label .label-normal {
+            display: block;
+            font-size: 9px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        
+        .view-controls {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .view-btn {
+            padding: 6px 12px;
+            background: #141c2b;
+            border: 1px solid #2a3a52;
+            border-radius: 4px;
+            color: #94a3b8;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        
+        .view-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: #fff;
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            background: rgba(15, 21, 32, 0.95);
+            border: 1px solid #2a3a52;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        
+        .legend-title {
+            font-size: 10px;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+            font-size: 11px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        
+        .connectivity-panel {
+            background: #0f1520;
+            padding: 16px;
+            border-top: 1px solid #1a2234;
+        }
+        
+        .connectivity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .connectivity-title {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .connectivity-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 2px;
+            height: 140px;
+        }
+        
+        .connectivity-cell {
+            border-radius: 2px;
+            position: relative;
+        }
+        
+        .connectivity-cell::after {
+            content: attr(data-value);
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: rgba(255,255,255,0.7);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .connectivity-cell:hover::after {
+            opacity: 1;
+        }
+        
+        .connectivity-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 9px;
+            color: #64748b;
+        }
+        
+        .right-panel {
+            background: #0f1520;
+            padding: 16px;
+            overflow-y: auto;
+            border-left: 1px solid #1a2234;
+        }
+        
+        .psych-readout {
+            background: #141c2b;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-left: 3px solid #3b82f6;
+        }
+        
+        .psych-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 8px;
+        }
+        
+        .psych-content {
+            font-size: 11px;
+            line-height: 1.5;
+            color: #94a3b8;
+        }
+        
+        .psych-highlight {
+            color: #f59e0b;
+            font-weight: 500;
+        }
+        
+        .causal-chain {
+            background: #141c2b;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        
+        .chain-title {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .chain-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+        
+        .chain-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        
+        .chain-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: 2px solid #0f1520;
+        }
+        
+        .chain-line {
+            width: 2px;
+            height: 24px;
+            background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+        }
+        
+        .chain-content {
+            flex: 1;
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+        
+        .chain-label {
+            font-size: 9px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        
+        .intervention-panel {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+            border: 1px solid #22c55e;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        
+        .intervention-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #22c55e;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .intervention-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+        }
+        
+        .intervention-check {
+            width: 16px;
+            height: 16px;
+            background: #22c55e;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 10px;
+        }
+        
+        .prognosis-panel {
+            background: #141c2b;
+            border-radius: 8px;
+            padding: 14px;
+        }
+        
+        .prognosis-title {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        
+        .prognosis-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #1a2234;
+        }
+        
+        .prognosis-row:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        
+        .prognosis-label {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        
+        .prognosis-value {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .prognosis-value.high { color: #ef4444; }
+        .prognosis-value.medium { color: #f59e0b; }
+        .prognosis-value.low { color: #22c55e; }
+        
+        .prognosis-subtext {
+            font-size: 9px;
+            color: #64748b;
+            text-align: right;
+        }
+        
+        .timestamp {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            font-size: 10px;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                        <path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2z"/>
+                        <path d="M12 2c-2.8 0-5 4.48-5 10s2.2 10 5 10"/>
+                        <path d="M12 2c2.8 0 5 4.48 5 10s-2.2 10-5 10"/>
+                        <path d="M2 12h20"/>
+                    </svg>
+                </div>
+                <span class="logo-text">NAAS</span>
+                <span class="logo-version">Neural Architecture Analysis System v3.2.1</span>
+            </div>
+            <div class="header-center">
+                <div class="subject-info">
+                    <span class="subject-id">CASE #2847-M-2025</span>
+                    <span class="subject-meta">Marcus D. Williams | M | 34y | Right-handed</span>
+                </div>
+                <span class="scan-info">fMRI + DTI + fUS Composite | Acquired 2025-03-14 | 7T Resolution</span>
+            </div>
+            <div class="header-right">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>BFM Analysis Complete</span>
+                </div>
+            </div>
+        </header>
+        
+        <aside class="left-panel">
+            <div class="panel-section">
+                <div class="section-header">Structural Metrics</div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Amygdala Volume (bilateral)</span>
+                        <span class="metric-value danger">4.12 cm³</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill danger" style="width: 89%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>2.0</span>
+                        <span>Normal: 2.8-3.4</span>
+                        <span>4.5</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Population norm: <span class="comparison-normal">3.1 cm³</span> | 
+                        Deviation: <span class="comparison-diff">+32.9%</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">PFC Gray Matter Density</span>
+                        <span class="metric-value warning">0.61</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill warning" style="width: 34%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>0.4</span>
+                        <span>Normal: 0.72-0.85</span>
+                        <span>0.9</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Population norm: <span class="comparison-normal">0.78</span> | 
+                        Deviation: <span class="comparison-diff-warning">-21.8%</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Hippocampal Volume</span>
+                        <span class="metric-value warning">3.21 cm³</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill warning" style="width: 42%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>2.5</span>
+                        <span>Normal: 3.5-4.2</span>
+                        <span>4.5</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Population norm: <span class="comparison-normal">3.85 cm³</span> | 
+                        Deviation: <span class="comparison-diff-warning">-16.6%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-header">Functional Metrics</div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">PFC-Amygdala Connectivity</span>
+                        <span class="metric-value danger">0.23</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill danger" style="width: 28%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>0.1</span>
+                        <span>Normal: 0.55-0.75</span>
+                        <span>0.9</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Population norm: <span class="comparison-normal">0.64</span> | 
+                        Deviation: <span class="comparison-diff">-64.1%</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Stress Response Amplitude</span>
+                        <span class="metric-value danger">2.8x</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill danger" style="width: 82%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>0.5x</span>
+                        <span>Normal: 0.8-1.2x</span>
+                        <span>3.5x</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Baseline: <span class="comparison-normal">1.0x</span> | 
+                        Elevation: <span class="comparison-diff">+180%</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Impulse Inhibition Index</span>
+                        <span class="metric-value danger">31</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill danger" style="width: 31%"></div>
+                    </div>
+                    <div class="metric-range">
+                        <span>0</span>
+                        <span>Normal: 65-85</span>
+                        <span>100</span>
+                    </div>
+                    <div class="metric-comparison">
+                        Population norm: <span class="comparison-normal">74</span> | 
+                        Deficit: <span class="comparison-diff">-58.1%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-header">Metabolic</div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">PFC Glucose Metabolism</span>
+                        <span class="metric-value warning">72%</span>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-fill warning" style="width: 72%"></div>
+                    </div>
+                    <div class="metric-comparison">
+                        Baseline efficiency: <span class="comparison-normal">92-98%</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <main class="main-panel">
+            <div class="brain-view">
+                <div class="view-controls">
+                    <button class="view-btn active">Sagittal</button>
+                    <button class="view-btn">Coronal</button>
+                    <button class="view-btn">Axial</button>
+                    <button class="view-btn">3D</button>
+                </div>
+                
+                <div class="brain-container">
+                    <svg class="brain-svg" viewBox="0 0 500 420">
+                        <!-- Brain outline - normal reference (dashed) -->
+                        <path d="M250,50 
+                                 C350,50 420,120 430,200 
+                                 C440,280 400,350 320,370 
+                                 C280,380 220,380 180,370 
+                                 C100,350 60,280 70,200 
+                                 C80,120 150,50 250,50" 
+                              fill="none" 
+                              stroke="#2a3a52" 
+                              stroke-width="2" 
+                              stroke-dasharray="8,4"/>
+                        
+                        <!-- Brain tissue base -->
+                        <path d="M250,55 
+                                 C345,55 410,120 420,195 
+                                 C430,270 395,340 320,360 
+                                 C280,370 220,370 180,360 
+                                 C105,340 70,270 80,195 
+                                 C90,120 155,55 250,55" 
+                              fill="#1e293b" 
+                              stroke="#334155" 
+                              stroke-width="1"/>
+                        
+                        <!-- Cerebral folds/sulci pattern -->
+                        <g stroke="#334155" stroke-width="1" fill="none" opacity="0.6">
+                            <path d="M150,120 Q200,100 250,120 Q300,140 350,120"/>
+                            <path d="M130,160 Q180,140 230,160 Q280,180 330,160 Q380,140 400,160"/>
+                            <path d="M120,200 Q170,180 220,200 Q270,220 320,200 Q370,180 400,200"/>
+                            <path d="M130,240 Q180,220 230,240 Q280,260 330,240 Q370,220 390,240"/>
+                            <path d="M150,280 Q200,260 250,280 Q300,300 340,280"/>
+                        </g>
+                        
+                        <!-- PFC Region - Reduced (abnormal) -->
+                        <g class="pfc-region">
+                            <!-- Normal PFC outline (ghost) -->
+                            <path d="M140,100 
+                                     C160,80 200,70 240,75 
+                                     C260,78 270,85 270,100 
+                                     C270,130 250,160 220,170 
+                                     C180,185 140,170 130,140 
+                                     C125,120 130,105 140,100" 
+                                  fill="none" 
+                                  stroke="#3b82f6" 
+                                  stroke-width="2" 
+                                  stroke-dasharray="6,3"
+                                  opacity="0.5"/>
+                            
+                            <!-- Actual reduced PFC -->
+                            <path d="M150,110 
+                                     C165,95 195,88 225,92 
+                                     C240,94 248,100 248,110 
+                                     C248,130 235,150 215,158 
+                                     C185,168 155,158 148,135 
+                                     C145,122 147,112 150,110" 
+                                  fill="rgba(239, 68, 68, 0.15)" 
+                                  stroke="#ef4444" 
+                                  stroke-width="2"/>
+                        </g>
+                        
+                        <!-- Amygdala - Enlarged (abnormal) -->
+                        <g class="amygdala-region">
+                            <!-- Normal amygdala outline (ghost) -->
+                            <ellipse cx="310" cy="250" rx="22" ry="18" 
+                                     fill="none" 
+                                     stroke="#3b82f6" 
+                                     stroke-width="2" 
+                                     stroke-dasharray="6,3"
+                                     opacity="0.5"/>
+                            
+                            <!-- Actual enlarged amygdala -->
+                            <ellipse cx="310" cy="250" rx="35" ry="28" 
+                                     fill="rgba(239, 68, 68, 0.25)" 
+                                     stroke="#ef4444" 
+                                     stroke-width="2"/>
+                        </g>
+                        
+                        <!-- Hippocampus - Slightly reduced -->
+                        <g class="hippocampus-region">
+                            <path d="M320,290 Q350,285 370,300 Q385,315 375,330 Q360,340 330,335 Q310,330 310,315 Q310,300 320,290" 
+                                  fill="rgba(245, 158, 11, 0.15)" 
+                                  stroke="#f59e0b" 
+                                  stroke-width="1.5"/>
+                        </g>
+                        
+                        <!-- Connectivity pathways -->
+                        <g class="connectivity-paths">
+                            <!-- Weak PFC-Amygdala connection (abnormal) -->
+                            <path d="M220,160 Q260,200 300,235" 
+                                  fill="none" 
+                                  stroke="#ef4444" 
+                                  stroke-width="2" 
+                                  stroke-dasharray="4,4"
+                                  opacity="0.7"/>
+                            
+                            <!-- Normal pathway ghost -->
+                            <path d="M220,160 Q260,200 300,235" 
+                                  fill="none" 
+                                  stroke="#22c55e" 
+                                  stroke-width="6" 
+                                  stroke-dasharray="2,8"
+                                  opacity="0.2"/>
+                            
+                            <!-- Hyperactive amygdala-brainstem -->
+                            <path d="M310,275 Q300,320 280,360" 
+                                  fill="none" 
+                                  stroke="#ef4444" 
+                                  stroke-width="4"
+                                  opacity="0.8"/>
+                        </g>
+                        
+                        <!-- Activity hotspots -->
+                        <g class="activity-markers">
+                            <circle cx="310" cy="250" r="45" fill="url(#hotspot-gradient)" opacity="0.4"/>
+                            <circle cx="200" cy="135" r="30" fill="url(#cold-gradient)" opacity="0.3"/>
+                        </g>
+                        
+                        <!-- Gradients -->
+                        <defs>
+                            <radialGradient id="hotspot-gradient">
+                                <stop offset="0%" stop-color="#ef4444"/>
+                                <stop offset="100%" stop-color="transparent"/>
+                            </radialGradient>
+                            <radialGradient id="cold-gradient">
+                                <stop offset="0%" stop-color="#3b82f6"/>
+                                <stop offset="100%" stop-color="transparent"/>
+                            </radialGradient>
+                        </defs>
+                    </svg>
+                    
+                    <!-- Region labels -->
+                    <div class="region-label abnormal" style="top: 70px; left: 90px;">
+                        <span class="label-name">Prefrontal Cortex</span>
+                        <span class="label-value">-21.8%</span>
+                        <span class="label-normal">Gray matter density reduced</span>
+                    </div>
+                    
+                    <div class="region-label abnormal" style="top: 200px; right: 70px;">
+                        <span class="label-name">Amygdala</span>
+                        <span class="label-value">+32.9%</span>
+                        <span class="label-normal">Volume: 4.12 cm³ (norm: 3.1)</span>
+                    </div>
+                    
+                    <div class="region-label" style="bottom: 80px; right: 60px;">
+                        <span class="label-name">Hippocampus</span>
+                        <span class="label-value" style="color: #f59e0b;">-16.6%</span>
+                        <span class="label-normal">Stress-related atrophy pattern</span>
+                    </div>
+                    
+                    <div class="region-label abnormal" style="top: 170px; left: 200px;">
+                        <span class="label-name">PFC→AMY Pathway</span>
+                        <span class="label-value">-64.1%</span>
+                        <span class="label-normal">Regulatory connection impaired</span>
+                    </div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-title">Visualization Key</div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ef4444;"></div>
+                        <span>Critical deviation (>25%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Moderate deviation (10-25%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="border: 2px dashed #3b82f6; background: transparent;"></div>
+                        <span>Normal reference boundary</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(90deg, #ef4444, transparent);"></div>
+                        <span>Activity hotspot</span>
+                    </div>
+                </div>
+                
+                <div class="timestamp">Analysis timestamp: 2025-03-14 14:32:07 UTC | Model: BFM-Decoder v2.4.1</div>
+            </div>
+            
+            <div class="connectivity-panel">
+                <div class="connectivity-header">
+                    <span class="connectivity-title">Functional Connectivity Matrix (Subject vs. Population Norm)</span>
+                    <span style="font-size: 10px; color: #64748b;">Warm = hyperconnected | Cool = hypoconnected</span>
+                </div>
+                <div style="display: flex; gap: 20px;">
+                    <div style="flex: 1;">
+                        <div style="font-size: 9px; color: #64748b; margin-bottom: 6px;">SUBJECT</div>
+                        <div class="connectivity-grid" id="subject-matrix"></div>
+                        <div class="connectivity-labels">
+                            <span>PFC</span>
+                            <span>AMY</span>
+                            <span>HPC</span>
+                            <span>ACC</span>
+                            <span>INS</span>
+                            <span>STR</span>
+                            <span>THL</span>
+                            <span>BST</span>
+                        </div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 9px; color: #64748b; margin-bottom: 6px;">DEVIATION FROM NORM</div>
+                        <div class="connectivity-grid" id="deviation-matrix"></div>
+                        <div class="connectivity-labels">
+                            <span>PFC</span>
+                            <span>AMY</span>
+                            <span>HPC</span>
+                            <span>ACC</span>
+                            <span>INS</span>
+                            <span>STR</span>
+                            <span>THL</span>
+                            <span>BST</span>
+                        </div>
+                    </div>
+                    <div style="width: 180px; padding-left: 16px; border-left: 1px solid #1a2234;">
+                        <div style="font-size: 10px; color: #64748b; margin-bottom: 8px;">KEY FINDINGS</div>
+                        <div style="font-size: 11px; color: #94a3b8; line-height: 1.5;">
+                            <div style="margin-bottom: 6px;">
+                                <span style="color: #ef4444;">●</span> PFC-AMY: <strong style="color: #ef4444;">-64%</strong>
+                            </div>
+                            <div style="margin-bottom: 6px;">
+                                <span style="color: #ef4444;">●</span> AMY-BST: <strong style="color: #ef4444;">+89%</strong>
+                            </div>
+                            <div style="margin-bottom: 6px;">
+                                <span style="color: #f59e0b;">●</span> ACC-PFC: <strong style="color: #f59e0b;">-31%</strong>
+                            </div>
+                            <div>
+                                <span style="color: #f59e0b;">●</span> INS-AMY: <strong style="color: #f59e0b;">+42%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <aside class="right-panel">
+            <div class="panel-section">
+                <div class="section-header">Psychological Translation</div>
+                
+                <div class="psych-readout">
+                    <div class="psych-title">Emotional Regulation</div>
+                    <div class="psych-content">
+                        Severely impaired top-down control. PFC cannot effectively modulate amygdala reactivity. 
+                        Subject experiences <span class="psych-highlight">threat responses 2.8x normal intensity</span> with 
+                        <span class="psych-highlight">64% reduced capacity</span> to suppress.
+                    </div>
+                </div>
+                
+                <div class="psych-readout">
+                    <div class="psych-title">Impulse Control</div>
+                    <div class="psych-content">
+                        Response inhibition circuitry operating at <span class="psych-highlight">31st percentile</span>. 
+                        Go/no-go latency elevated. Under stress, inhibitory failure rate approaches 
+                        <span class="psych-highlight">73%</span> (norm: 12%).
+                    </div>
+                </div>
+                
+                <div class="psych-readout">
+                    <div class="psych-title">Stress Response</div>
+                    <div class="psych-content">
+                        Hyperactive HPA axis. Cortisol recovery time <span class="psych-highlight">4.2x baseline</span>. 
+                        Chronic elevation has contributed to hippocampal volume reduction. 
+                        Pattern consistent with <span class="psych-highlight">prolonged early-life adversity</span>.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-header">Causal Architecture</div>
+                
+                <div class="causal-chain">
+                    <div class="chain-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2">
+                            <path d="M12 2v20M2 12h20"/>
+                        </svg>
+                        Developmental Trajectory
+                    </div>
+                    
+                    <div class="chain-item">
+                        <div class="chain-connector">
+                            <div class="chain-dot"></div>
+                            <div class="chain-line"></div>
+                        </div>
+                        <div class="chain-content">
+                            <div class="chain-label">Genetic Loading</div>
+                            5-HTTLPR short allele + MAOA-L variant. Elevated baseline amygdala reactivity predisposition.
+                        </div>
+                    </div>
+                    
+                    <div class="chain-item">
+                        <div class="chain-connector">
+                            <div class="chain-dot"></div>
+                            <div class="chain-line"></div>
+                        </div>
+                        <div class="chain-content">
+                            <div class="chain-label">Environmental Trigger (Ages 8-14)</div>
+                            Documented exposure to household violence. Critical period for PFC development interrupted.
+                        </div>
+                    </div>
+                    
+                    <div class="chain-item">
+                        <div class="chain-connector">
+                            <div class="chain-dot"></div>
+                            <div class="chain-line"></div>
+                        </div>
+                        <div class="chain-content">
+                            <div class="chain-label">Structural Consequence</div>
+                            PFC gray matter reduction, amygdala hypertrophy, weakened regulatory connectivity.
+                        </div>
+                    </div>
+                    
+                    <div class="chain-item">
+                        <div class="chain-connector">
+                            <div class="chain-dot" style="background: #ef4444;"></div>
+                        </div>
+                        <div class="chain-content">
+                            <div class="chain-label">Behavioral Expression</div>
+                            Reactive aggression under perceived threat. Not predatory. Mechanistically predictable.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-header">Intervention Pathways</div>
+                
+                <div class="intervention-panel">
+                    <div class="intervention-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        Recommended Interventions
+                    </div>
+                    
+                    <div class="intervention-item">
+                        <div class="intervention-check">✓</div>
+                        <span>Neurofeedback: PFC upregulation protocol (12-week)</span>
+                    </div>
+                    <div class="intervention-item">
+                        <div class="intervention-check">✓</div>
+                        <span>Pharmacological: SSRI + propranolol for reactivity</span>
+                    </div>
+                    <div class="intervention-item">
+                        <div class="intervention-check">✓</div>
+                        <span>Cognitive: Trauma-focused CBT with exposure</span>
+                    </div>
+                    <div class="intervention-item">
+                        <div class="intervention-check">✓</div>
+                        <span>Environmental: Structured low-stress setting</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-header">Predictive Modeling</div>
+                
+                <div class="prognosis-panel">
+                    <div class="prognosis-title">Outcome Projections</div>
+                    
+                    <div class="prognosis-row">
+                        <div>
+                            <div class="prognosis-label">Recidivism (no intervention)</div>
+                            <div class="prognosis-subtext">5-year horizon</div>
+                        </div>
+                        <div class="prognosis-value high">78.4%</div>
+                    </div>
+                    
+                    <div class="prognosis-row">
+                        <div>
+                            <div class="prognosis-label">Recidivism (with intervention)</div>
+                            <div class="prognosis-subtext">Full protocol compliance</div>
+                        </div>
+                        <div class="prognosis-value low">14.2%</div>
+                    </div>
+                    
+                    <div class="prognosis-row">
+                        <div>
+                            <div class="prognosis-label">Neural plasticity index</div>
+                            <div class="prognosis-subtext">Recovery potential</div>
+                        </div>
+                        <div class="prognosis-value medium">0.67</div>
+                    </div>
+                    
+                    <div class="prognosis-row">
+                        <div>
+                            <div class="prognosis-label">Estimated treatment duration</div>
+                            <div class="prognosis-subtext">To baseline function</div>
+                        </div>
+                        <div class="prognosis-value" style="color: #e0e6ed;">18-24 mo</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+    
+    <script>
+        // Generate connectivity matrices
+        function generateMatrix(containerId, isDeviation) {
+            const container = document.getElementById(containerId);
+            const regions = 8;
+            
+            for (let i = 0; i < regions; i++) {
+                for (let j = 0; j < regions; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'connectivity-cell';
+                    
+                    let value, color;
+                    
+                    if (i === j) {
+                        color = '#1a2234';
+                        value = '-';
+                    } else if (isDeviation) {
+                        // Deviation matrix
+                        if ((i === 0 && j === 1) || (i === 1 && j === 0)) {
+                            // PFC-AMY severely reduced
+                            value = '-64%';
+                            color = 'rgb(59, 130, 246)';
+                        } else if ((i === 1 && j === 7) || (i === 7 && j === 1)) {
+                            // AMY-BST hyperconnected
+                            value = '+89%';
+                            color = 'rgb(239, 68, 68)';
+                        } else if ((i === 3 && j === 0) || (i === 0 && j === 3)) {
+                            // ACC-PFC reduced
+                            value = '-31%';
+                            color = 'rgb(100, 149, 237)';
+                        } else if ((i === 4 && j === 1) || (i === 1 && j === 4)) {
+                            // INS-AMY elevated
+                            value = '+42%';
+                            color = 'rgb(245, 158, 11)';
+                        } else {
+                            const dev = (Math.random() - 0.5) * 30;
+                            value = (dev > 0 ? '+' : '') + Math.round(dev) + '%';
+                            const intensity = Math.abs(dev) / 30;
+                            if (dev > 0) {
+                                color = `rgba(239, 68, 68, ${intensity})`;
+                            } else {
+                                color = `rgba(59, 130, 246, ${intensity})`;
+                            }
+                        }
+                    } else {
+                        // Subject matrix - actual connectivity values
+                        if ((i === 0 && j === 1) || (i === 1 && j === 0)) {
+                            value = '0.23';
+                            color = 'rgba(59, 130, 246, 0.3)';
+                        } else if ((i === 1 && j === 7) || (i === 7 && j === 1)) {
+                            value = '0.89';
+                            color = 'rgba(239, 68, 68, 0.8)';
+                        } else {
+                            const conn = 0.3 + Math.random() * 0.5;
+                            value = conn.toFixed(2);
+                            color = `rgba(139, 92, 246, ${conn})`;
+                        }
+                    }
+                    
+                    cell.style.background = color;
+                    cell.setAttribute('data-value', value);
+                    container.appendChild(cell);
+                }
+            }
+        }
+        
+        generateMatrix('subject-matrix', false);
+        generateMatrix('deviation-matrix', true);
+    </script>
+</body>
+</html>
